@@ -22,5 +22,5 @@ test('hors connexion : chaque fichier de l’application est mis en cache', () =
 
 test('aucun tiret cadratin dans les textes de l’application', () => {
   const files = [...walk(join(root, 'js')), join(root, 'index.html'), join(root, 'manifest.webmanifest')];
-  for (const f of files) assert.ok(!readFileSync(f, 'utf8').includes('—'), `tiret cadratin dans ${relative(root, f)}`);
+  for (const f of files) assert.ok(!readFileSync(f, 'utf8').includes('\u2014'), `tiret cadratin dans ${relative(root, f)}`);
 });
