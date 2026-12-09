@@ -24,3 +24,18 @@ test('aucun tiret cadratin dans les textes de l’application', () => {
   const files = [...walk(join(root, 'js')), join(root, 'index.html'), join(root, 'manifest.webmanifest')];
   for (const f of files) assert.ok(!readFileSync(f, 'utf8').includes('\u2014'), `tiret cadratin dans ${relative(root, f)}`);
 });
+
+test('photos intégrées : chaque fichier est déclaré à l’application et mis en cache', async () => {
+  const { BUNDLED_PHOTOS } = await import('../js/seed/photos.js');
+  const swPhotos = readFileSync(join(root, 'sw-photos.js'), 'utf8');
+  const dir = join(root, 'photos');
+  const files = existsSync(dir) ? walk(dir).map((p) => `./${relative(root, p)}`) : [];
+  for (const f of files) {
+    assert.ok(swPhotos.includes(`'${f}'`) || swPhotos.includes(`"${f}"`), `${f} absent du cache`);
+    const [, , id, name] = f.split('/');
+    assert.ok(BUNDLED_PHOTOS[id]?.includes(name.replace('.jpg', '')), `${f} non déclaré`);
+  }
+  for (const [id, slots] of Object.entries(BUNDLED_PHOTOS)) {
+    for (const slot of slots) assert.ok(existsSync(join(dir, id, `${slot}.jpg`)), `photos/${id}/${slot}.jpg manquant`);
+  }
+});

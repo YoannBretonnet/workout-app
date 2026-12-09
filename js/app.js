@@ -12,7 +12,7 @@ import { renderProgress } from './ui/screens/progress.js';
 import { renderReview } from './ui/screens/review.js';
 import { renderSettings } from './ui/screens/settings.js';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 
 const ROUTES = [
   { re: /^#\/?$/, view: renderHome, tab: 'home' },

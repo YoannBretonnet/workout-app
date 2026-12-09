@@ -1,4 +1,5 @@
 import { h, clear, fmtNum, parseNum, icon } from './dom.js';
+import { BUNDLED_PHOTOS } from '../seed/photos.js';
 
 // Choix unique en boutons.
 export function segmented(options, value, onChange, { cls = '' } = {}) {
@@ -145,6 +146,11 @@ const SLOT_LABELS = {
   end: ['Fin', 'Maintien'],
 };
 
+// Photos intégrées au site (dossier photos/), remplaçables depuis le téléphone.
+export function bundledPhoto(exercise, slot) {
+  return BUNDLED_PHOTOS[exercise.id]?.includes(slot) ? `photos/${exercise.id}/${slot}.jpg` : null;
+}
+
 export function photoSlots(app, exercise, { editable = true } = {}) {
   const isHold = exercise.metric === 'hold' || exercise.category === 'skill';
   const wrap = h('div', { class: 'photos' });
@@ -155,11 +161,17 @@ export function photoSlots(app, exercise, { editable = true } = {}) {
     const draw = async () => {
       clear(fig);
       const blob = await app.repo.photo(exercise.id, slot);
+      const bundled = bundledPhoto(exercise, slot);
+      const alt = `${exercise.name} : ${label.toLowerCase()}`;
       if (blob) {
         const url = URL.createObjectURL(blob);
-        const img = h('img', { src: url, alt: `${exercise.name} : ${label.toLowerCase()}`, loading: 'lazy' });
+        const img = h('img', { src: url, alt, loading: 'lazy' });
         img.addEventListener('load', () => URL.revokeObjectURL(url), { once: true });
-        img.addEventListener('click', () => viewPhoto(blob, `${exercise.name} · ${label}`));
+        img.addEventListener('click', () => viewPhoto({ blob }, `${exercise.name} · ${label}`));
+        fig.append(img);
+      } else if (bundled) {
+        const img = h('img', { src: bundled, alt, loading: 'lazy' });
+        img.addEventListener('click', () => viewPhoto({ src: bundled }, `${exercise.name} · ${label}`));
         fig.append(img);
       } else {
         fig.append(h('div', { class: 'photo-empty' }, icon('camera'), h('span', null, `Photo : ${label.toLowerCase()}`)));
@@ -181,7 +193,7 @@ export function photoSlots(app, exercise, { editable = true } = {}) {
         const actions = h(
           'div',
           { class: 'photo-actions' },
-          h('label', { class: 'link-btn' }, input, blob ? 'Remplacer' : 'Ajouter'),
+          h('label', { class: 'link-btn' }, input, blob || bundled ? 'Remplacer' : 'Ajouter'),
           blob
             ? h(
                 'button',
@@ -189,13 +201,14 @@ export function photoSlots(app, exercise, { editable = true } = {}) {
                   type: 'button',
                   class: 'link-btn muted',
                   onclick: async () => {
-                    if (await confirmSheet('Supprimer la photo', `Supprimer la photo « ${label} » de ${exercise.name} ?`, { confirm: 'Supprimer', danger: true })) {
+                    const text = bundled ? `Revenir à la photo d’origine pour « ${label} » de ${exercise.name} ?` : `Supprimer la photo « ${label} » de ${exercise.name} ?`;
+                    if (await confirmSheet(bundled ? 'Photo d’origine' : 'Supprimer la photo', text, { confirm: bundled ? 'Revenir à l’origine' : 'Supprimer', danger: !bundled })) {
                       await app.repo.deletePhoto(exercise.id, slot);
                       draw();
                     }
                   },
                 },
-                'Supprimer',
+                bundled ? 'Photo d’origine' : 'Supprimer',
               )
             : null,
         );
@@ -207,9 +220,9 @@ export function photoSlots(app, exercise, { editable = true } = {}) {
   return wrap;
 }
 
-function viewPhoto(blob, title) {
-  const url = URL.createObjectURL(blob);
-  sheet(title, h('img', { src: url, alt: title, class: 'photo-full' }), { onClose: () => URL.revokeObjectURL(url) });
+function viewPhoto({ blob, src }, title) {
+  const url = blob ? URL.createObjectURL(blob) : src;
+  sheet(title, h('img', { src: url, alt: title, class: 'photo-full' }), { onClose: () => blob && URL.revokeObjectURL(url) });
 }
 
 export async function resizeImage(file, max) {

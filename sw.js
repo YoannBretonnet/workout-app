@@ -1,12 +1,15 @@
 // Service worker : met l'application en cache pour un fonctionnement hors connexion.
 // Changer CACHE à chaque mise à jour publiée pour que le téléphone récupère la nouvelle version.
 
-const CACHE = 'workout-app-v1.0.0';
+importScripts('./sw-photos.js');
+
+const CACHE = 'workout-app-v1.1.0';
 
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './sw-photos.js',
   './css/app.css',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -23,6 +26,7 @@ const ASSETS = [
   './js/domain/review.js',
   './js/domain/volume.js',
   './js/seed/exercises.js',
+  './js/seed/photos.js',
   './js/seed/program.js',
   './js/ui/components.js',
   './js/ui/dom.js',
@@ -37,7 +41,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll([...ASSETS, ...(self.PHOTO_ASSETS ?? [])])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
