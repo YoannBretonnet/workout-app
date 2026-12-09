@@ -1,0 +1,71 @@
+// Service worker : met l'application en cache pour un fonctionnement hors connexion.
+// Changer CACHE à chaque mise à jour publiée pour que le téléphone récupère la nouvelle version.
+
+const CACHE = 'workout-app-v1.0.0';
+
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './css/app.css',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './js/app.js',
+  './js/data/backup.js',
+  './js/data/db.js',
+  './js/data/repo.js',
+  './js/domain/deload.js',
+  './js/domain/duration.js',
+  './js/domain/loads.js',
+  './js/domain/progression.js',
+  './js/domain/readiness.js',
+  './js/domain/review.js',
+  './js/domain/volume.js',
+  './js/seed/exercises.js',
+  './js/seed/program.js',
+  './js/ui/components.js',
+  './js/ui/dom.js',
+  './js/ui/timer.js',
+  './js/ui/screens/home.js',
+  './js/ui/screens/library.js',
+  './js/ui/screens/program.js',
+  './js/ui/screens/progress.js',
+  './js/ui/screens/review.js',
+  './js/ui/screens/session.js',
+  './js/ui/screens/settings.js',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Cache d'abord : l'application démarre sans réseau.
+self.addEventListener('fetch', (event) => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  event.respondWith(
+    caches.match(req, { ignoreSearch: true }).then(
+      (hit) =>
+        hit ||
+        fetch(req)
+          .then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then((c) => c.put(req, copy));
+            }
+            return res;
+          })
+          .catch(() => caches.match('./index.html')),
+    ),
+  );
+});

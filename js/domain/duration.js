@@ -1,0 +1,40 @@
+// Estimation de la durée d'une séance. Hypothèses : échauffement général 7,5 min,
+// séries progressives 4 min avant le premier exercice chargé lourd, une série dure
+// 45 s (1 min 30 en unilatéral, 30 s pour un maintien), le repos après la dernière
+// série sert de transition, un bloc de pratique dure le milieu de sa plage.
+
+export const MAX_SESSION_MINUTES = 75;
+
+export function restSecondsFor(exercise, settings, override) {
+  if (override != null) return override;
+  if (exercise.rest != null) return exercise.rest;
+  const map = {
+    heavy: settings.restHeavy ?? 150,
+    compound: settings.restCompound ?? 120,
+    isolation: settings.restIsolation ?? 90,
+    skill: settings.restSkill ?? 120,
+  };
+  return map[exercise.category] ?? 120;
+}
+
+export function estimateDuration(template, exercisesById, settings, { extraSets = {} } = {}) {
+  let minutes = 7.5;
+  let rampDone = false;
+  for (const item of template.items) {
+    const ex = exercisesById[item.exerciseId];
+    if (!ex) continue;
+    if (item.practice) {
+      minutes += (item.practice.min + item.practice.max) / 2;
+      continue;
+    }
+    if (!rampDone && ex.category === 'heavy' && ex.loadMode !== 'bodyweight') {
+      minutes += 4;
+      rampDone = true;
+    }
+    const sets = item.sets + Math.min(extraSets[item.exerciseId] ?? 0, (item.setsMax ?? item.sets) - item.sets);
+    const work = ex.metric === 'hold' || ex.stages?.[0]?.metric === 'hold' ? 0.5 : ex.unilateral ? 1.5 : 0.75;
+    const rest = restSecondsFor(ex, settings, item.rest) / 60;
+    minutes += sets * (work + rest);
+  }
+  return Math.round(minutes);
+}
