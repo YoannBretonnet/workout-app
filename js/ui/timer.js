@@ -31,6 +31,23 @@ function beep() {
   }
 }
 
+// Signal court (changement d'étirement).
+export function chime(settings) {
+  if (settings.timerVibrate && navigator.vibrate) navigator.vibrate(150);
+  if (settings.timerSound && audioCtx) {
+    const t0 = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = 660;
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(0.25, t0 + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.3);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0);
+    osc.stop(t0 + 0.32);
+  }
+}
+
 export function signal(settings) {
   if (settings.timerVibrate && navigator.vibrate) navigator.vibrate([300, 150, 300]);
   if (settings.timerSound) beep();
@@ -71,9 +88,9 @@ function tick(app) {
   }
 }
 
-export async function startRest(app, w, seconds, exerciseId) {
+export async function startRest(app, w, seconds, exerciseId, kind = 'sets') {
   primeAudio();
-  w.timer = { endAt: Date.now() + seconds * 1000, total: seconds, exerciseId, signaled: false };
+  w.timer = { endAt: Date.now() + seconds * 1000, total: seconds, exerciseId, kind, signaled: false };
   await app.repo.saveWorkout(w);
   tick(app);
 }

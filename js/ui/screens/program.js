@@ -3,6 +3,7 @@
 import { h, icon, fmtRest } from '../dom.js';
 import { sheet, closeSheet, confirmSheet, stepper, toast } from '../components.js';
 import { estimateDuration, MAX_SESSION_MINUTES, restSecondsFor } from '../../domain/duration.js';
+import { stretchSeconds, STRETCHES_BY_ID } from '../../seed/stretches.js';
 
 function itemSummary(item, ex) {
   if (item.practice) return `${item.practice.min} à ${item.practice.max} min`;
@@ -28,7 +29,7 @@ export async function renderProgram(app) {
         h('div', null, h('p', { class: 'eyebrow' }, `${t.name}${t.id === nextId ? ' · prochaine' : ''}`), h('h2', null, t.title)),
         h('button', { type: 'button', class: 'link-btn', onclick: () => editTemplate(app, t) }, 'Renommer'),
       ),
-      h('p', { class: `small ${minutes > MAX_SESSION_MINUTES ? 'warn' : 'muted'}` }, `Durée estimée : ${minutes} min${minutes > MAX_SESSION_MINUTES ? ` (au-delà de ${MAX_SESSION_MINUTES} min)` : ''}`),
+      h('p', { class: `small ${minutes > MAX_SESSION_MINUTES ? 'warn' : 'muted'}` }, `Durée estimée : ${minutes} min${minutes > MAX_SESSION_MINUTES ? ` (au-delà de ${MAX_SESSION_MINUTES} min)` : ''}${t.stretches?.length ? `, puis ${Math.round(stretchSeconds(t.stretches) / 60)} min d’étirements` : ''}`),
       h(
         'ul',
         { class: 'items' },
@@ -47,6 +48,9 @@ export async function renderProgram(app) {
           );
         }),
       ),
+      t.stretches?.length
+        ? h('details', { class: 'more' }, h('summary', null, `Étirements de fin de séance (${t.stretches.length})`), h('ul', null, t.stretches.map((id) => h('li', null, STRETCHES_BY_ID[id]?.name ?? id))))
+        : null,
       h(
         'div',
         { class: 'row gap wrap' },

@@ -1023,7 +1023,7 @@ body.in-session .tabbar {
 }
 .bar-row {
   display: grid;
-  grid-template-columns: 120px 1fr 64px;
+  grid-template-columns: 110px 1fr 84px;
   gap: 8px;
   align-items: center;
   font-size: 0.85rem;
@@ -1078,4 +1078,38 @@ body.in-session .tabbar {
   .view {
     padding-top: 28px;
   }
+}
+
+/* Échauffement et étirements */
+.warmup .set-row.done {
+  opacity: 0.55;
+}
+.check-btn {
+  background: var(--sage-soft);
+  color: var(--sage-strong);
+}
+.stretch-timer {
+  text-align: center;
+}
+.stretch-clock {
+  display: block;
+  font-size: 3.4rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.stretch-progress {
+  height: 8px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.stretch-progress span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--sage);
+  transition: width 0.2s linear;
+}
+.stretch.holding .stretch-timer {
+  background: var(--sage-soft);
 }

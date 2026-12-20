@@ -29,7 +29,7 @@ def norm(s):
 
 
 def exercises():
-    src = (ROOT / 'js/seed/exercises.js').read_text(encoding='utf8')
+    src = (ROOT / 'js/seed/exercises.js').read_text(encoding='utf8') + (ROOT / 'js/seed/stretches.js').read_text(encoding='utf8')
     pairs = re.findall(r"id: '([^']+)',\s*\n\s*name: '([^']+)'", src)
     out = {}
     for ex_id, name in pairs:

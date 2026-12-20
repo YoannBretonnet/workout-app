@@ -5,6 +5,7 @@ export const LOAD_MODES = {
   barbell_side: { label: 'Barre, charge par côté', short: 'par côté' },
   barbell_total: { label: 'Barre, charge totale', short: 'total' },
   dumbbell_each: { label: 'Haltères, charge par haltère', short: 'par haltère' },
+  single: { label: 'Un haltère ou un disque', short: 'haltère ou disque' },
   machine: { label: 'Machine', short: 'machine' },
   cable: { label: 'Poulie', short: 'poulie' },
   bodyweight: { label: 'Poids du corps (lest ou assistance)', short: 'poids du corps' },
@@ -28,6 +29,8 @@ export function formatLoad(mode, value, { barWeight = 20 } = {}) {
       return `${fmtKg(value)} kg au total`;
     case 'dumbbell_each':
       return `${fmtKg(value)} kg par haltère`;
+    case 'single':
+      return `${fmtKg(value)} kg (haltère ou disque)`;
     case 'machine':
       return `${fmtKg(value)} kg (machine)`;
     case 'cable':

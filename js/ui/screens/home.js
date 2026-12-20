@@ -3,6 +3,7 @@ import { toast } from '../components.js';
 import { estimateDuration, MAX_SESSION_MINUTES } from '../../domain/duration.js';
 import { deloadAssessment, DELOAD_SESSIONS } from '../../domain/deload.js';
 import { reviewStatus } from '../../domain/review.js';
+import { stretchSeconds } from '../../seed/stretches.js';
 
 export async function renderHome(app) {
   const repo = app.repo;
@@ -11,6 +12,7 @@ export async function renderHome(app) {
   const next = repo.nextTemplate();
   const extra = Object.fromEntries(Object.values(repo.states).map((s) => [s.exerciseId, s.extraSets ?? 0]));
   const minutes = estimateDuration(next, repo.exercises, repo.settings, { extraSets: extra });
+  const stretchMin = Math.round(stretchSeconds(next.stretches) / 60);
   const bw = await repo.latestBodyweight();
 
   const cards = [];
@@ -36,7 +38,7 @@ export async function renderHome(app) {
         h('p', { class: 'eyebrow' }, 'Prochaine séance du cycle'),
         h('h2', null, next.name),
         h('p', { class: 'lead' }, next.title),
-        h('p', { class: `muted small${minutes > MAX_SESSION_MINUTES ? ' warn' : ''}` }, `Environ ${minutes} min · ${next.items.length} exercices`),
+        h('p', { class: `muted small${minutes > MAX_SESSION_MINUTES ? ' warn' : ''}` }, `Environ ${minutes} min${stretchMin ? ` + ${stretchMin} min d’étirements` : ''} · ${next.items.length} exercices`),
         h(
           'ul',
           { class: 'compact' },

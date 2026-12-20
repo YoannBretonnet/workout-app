@@ -8,6 +8,7 @@ import { recommend, proposeExtraSet, proposeResume, zoneLabel, usesLoad, current
 import { formatLoad, formatLoadShort } from '../../domain/loads.js';
 import { restSecondsFor, estimateDuration } from '../../domain/duration.js';
 import { startRest, adjustRest, stopRest } from '../timer.js';
+import { warmupPlan } from '../../domain/warmup.js';
 
 const ZONES = ['epaule', 'coude', 'poignet', 'genou', 'dos', 'autre'].map((z) => ({ value: z, label: zoneLabel(z).replace(/^./, (c) => c.toUpperCase()) }));
 
@@ -154,8 +155,15 @@ async function loadContext(app) {
   return { w, template, sets };
 }
 
-function itemFor(template, exerciseId) {
-  return template.items.find((i) => i.exerciseId === exerciseId) ?? { exerciseId, sets: 3, repMin: 8, repMax: 12 };
+// Exercice réellement fait pour un emplacement du programme (remplaçant éventuel).
+function actualId(w, item) {
+  return w.substitutions?.[item.exerciseId] ?? item.exerciseId;
+}
+
+function itemFor(template, exerciseId, w) {
+  const item = template.items.find((i) => i.exerciseId === exerciseId || actualId(w, i) === exerciseId);
+  if (!item) return { exerciseId, sets: 3, repMin: 8, repMax: 12 };
+  return { ...item, exerciseId, originalId: item.exerciseId };
 }
 
 function recFor(app, w, item, history) {
@@ -186,11 +194,13 @@ export async function renderSession(app) {
   const { w, template, sets } = ctx;
   const repo = app.repo;
   const histories = await repo.allHistories({ excludeWorkoutId: w.id });
-  const results = await Promise.all(template.items.map((i) => repo.result(w.id, i.exerciseId)));
+  const results = await Promise.all(template.items.map((i) => repo.result(w.id, actualId(w, i))));
 
-  const cards = template.items.map((item, idx) => {
+  const cards = template.items.map((slot, idx) => {
+    const item = itemFor(template, actualId(w, slot), w);
     const ex = repo.exercises[item.exerciseId];
     if (!ex) return null;
+    const replaced = item.exerciseId !== slot.exerciseId ? repo.exercises[slot.exerciseId] : null;
     const rec = recFor(app, w, item, histories[ex.id] ?? []);
     const done = sets.filter((s) => s.exerciseId === ex.id && !s.warmup).length;
     const finished = results[idx]?.completed;
@@ -204,6 +214,7 @@ export async function renderSession(app) {
         'div',
         { class: 'ex-card-main' },
         h('p', { class: 'ex-name' }, ex.name),
+        replaced ? h('p', { class: 'small ok' }, `Remplace ${replaced.name}`) : null,
         h('p', { class: 'muted small' }, [targetSummary(rec, item), loadText, rec.stageName].filter(Boolean).join(' · ')),
         painToday || rec.decision === 'suspended' ? h('p', { class: 'badge warn' }, 'Progression suspendue') : null,
         rec.decision === 'increase' ? h('p', { class: 'badge ok' }, 'Charge en hausse') : null,
@@ -243,7 +254,7 @@ export async function renderSession(app) {
             const r = await repo.finishWorkout(w);
             app.activeWorkout = null;
             toast(r.counted ? 'Séance enregistrée' : 'Séance vide supprimée');
-            app.go('#/');
+            app.go(r.counted && template.stretches?.length ? `#/stretch?t=${template.id}` : '#/');
           },
         },
         'Terminer la séance',
@@ -293,7 +304,7 @@ function timerBar(app, w) {
       'div',
       { class: 'timer-row' },
       h('button', { type: 'button', class: 'timer-btn', 'aria-label': 'Moins 15 secondes', onclick: () => adjustRest(app, w, -15) }, '−15'),
-      h('div', { class: 'timer-center' }, h('span', { class: 'muted small' }, 'Repos'), h('strong', { 'data-timer': '' }, w.timer ? (w.timer.endAt > Date.now() ? fmtClock(w.timer.endAt - Date.now() + 999) : 'Repos terminé') : '')),
+      h('div', { class: 'timer-center' }, h('span', { class: 'muted small' }, w.timer?.kind === 'transition' ? 'Avant l’exercice suivant' : 'Repos'), h('strong', { 'data-timer': '' }, w.timer ? (w.timer.endAt > Date.now() ? fmtClock(w.timer.endAt - Date.now() + 999) : 'Repos terminé') : '')),
       h('button', { type: 'button', class: 'timer-btn', 'aria-label': 'Plus 15 secondes', onclick: () => adjustRest(app, w, 15) }, '+15'),
       h(
         'button',
@@ -329,7 +340,8 @@ export async function renderExercise(app, params) {
     app.go('#/session');
     return h('div');
   }
-  const item = itemFor(template, ex.id);
+  const item = itemFor(template, ex.id, w);
+  const original = item.originalId && item.originalId !== ex.id ? repo.exercises[item.originalId] : null;
   const st = repo.state(ex.id);
   const history = await repo.history(ex.id, { excludeWorkoutId: w.id });
   const rec = recFor(app, w, item, history);
@@ -513,7 +525,7 @@ export async function renderExercise(app, params) {
 
   // Bouton de repos (déclenchement manuel).
   const restBtn =
-    app.pendingRest?.exerciseId === ex.id
+    app.pendingRest?.exerciseId === ex.id && !finishedSets
       ? h(
           'button',
           {
@@ -568,6 +580,8 @@ export async function renderExercise(app, params) {
                 }
                 await saveResult({ completed: true });
                 if (result.pain && !st.suspended) await repo.saveState({ ...st, suspended: true, suspendedAt: w.startedAt });
+                app.pendingRest = null;
+                await startRest(app, w, repo.settings.restBetweenExercises ?? 150, null, 'transition');
                 app.go('#/session');
               },
             },
@@ -591,6 +605,8 @@ export async function renderExercise(app, params) {
       h('div', { class: 'elapsed' }, h('span', { class: 'muted small' }, 'Temps'), h('strong', { 'data-elapsed': '' }, fmtClock(Date.now() - w.startedAt))),
     ),
     h('h1', { class: 'ex-title' }, ex.name),
+    original ? h('p', { class: 'small ok' }, `Remplace ${original.name} (poste occupé)`) : null,
+    substituteLink(app, w, ex, item, original, work.length + warm.length),
     stage ? stageLine(app, ex, st, stage) : null,
     h(
       'section',
@@ -602,13 +618,115 @@ export async function renderExercise(app, params) {
     ),
     banners,
     last ? h('p', { class: 'muted small last' }, lastText(ex, last, repo)) : h('p', { class: 'muted small last' }, 'Première fois.'),
-    warm.length ? h('ul', { class: 'sets' }, warm.map((s, i) => setRow(s, i, true))) : null,
+    warmupCard(app, w, ex, rec, warm, stage, rerender),
     work.length ? h('ul', { class: 'sets' }, work.map((s, i) => setRow(s, i, false))) : null,
     restBtn,
     endPanel ? [endPanel, extraToggle] : inputCard,
     photoSlots(app, ex),
     instructions(ex),
     timerBar(app, w),
+  );
+}
+
+// Séries d'échauffement prévues : chacune se valide d'un geste, non comptée dans le volume.
+function warmupCard(app, w, ex, rec, warm, stage, rerender) {
+  const repo = app.repo;
+  const plan = warmupPlan(ex, rec.load, { barWeight: repo.settings.barWeight, increment: repo.increment(ex) });
+  if (!plan.length && !warm.length) return null;
+  const rows = [];
+  const n = Math.max(plan.length, warm.length);
+  for (let i = 0; i < n; i++) {
+    const done = warm[i];
+    const p = plan[i];
+    const load = done ? done.load : p.load;
+    const reps = done ? done.reps : p.reps;
+    rows.push(
+      h(
+        'li',
+        { class: `set-row warm${done ? ' done' : ''}` },
+        h('span', { class: 'set-n' }, 'É'),
+        h('span', { class: 'set-load' }, ex.loadMode === 'bodyweight' ? (load ? formatLoadShort(ex.loadMode, load) : 'PDC') : formatLoadShort(ex.loadMode, load)),
+        h('span', { class: 'set-val' }, `${reps} rép.${p && !done ? ` · ${p.label}` : ''}`),
+        done
+          ? h('span', { class: 'icon ok', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' })
+          : h(
+              'button',
+              {
+                type: 'button',
+                class: 'icon-btn small check-btn',
+                'aria-label': `Valider l’échauffement ${i + 1}`,
+                onclick: async () => {
+                  await repo.addSet({ workoutId: w.id, exerciseId: ex.id, load: ex.loadMode === 'none' ? null : p.load, reps: p.reps, seconds: null, stageIndex: stage?.index ?? null, warmup: true });
+                  rerender();
+                },
+              },
+              h('span', { class: 'icon', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' }),
+            ),
+      ),
+    );
+  }
+  return h(
+    'section',
+    { class: 'warmup' },
+    h('p', { class: 'label' }, rec.load == null && ex.loadMode !== 'bodyweight' ? 'Échauffement (charge de travail à calibrer)' : 'Échauffement, non compté'),
+    h('ul', { class: 'sets' }, rows),
+  );
+}
+
+// Poste occupé : choix d'un remplaçant pour cette séance.
+function substituteLink(app, w, ex, item, original, setsLogged) {
+  const repo = app.repo;
+  const base = original ?? ex;
+  const options = (base.substitutes ?? []).map((id) => repo.exercises[id]).filter(Boolean);
+  if (original && !setsLogged) {
+    return h(
+      'button',
+      {
+        type: 'button',
+        class: 'link-btn',
+        onclick: async () => {
+          w.substitutions = { ...(w.substitutions ?? {}) };
+          delete w.substitutions[original.id];
+          await repo.saveWorkout(w);
+          app.go(`#/session/ex/${original.id}`);
+        },
+      },
+      `Revenir à ${original.name}`,
+    );
+  }
+  if (original || !options.length || setsLogged) return null;
+  return h(
+    'button',
+    {
+      type: 'button',
+      class: 'link-btn',
+      onclick: () =>
+        sheet(
+          'Poste occupé',
+          h(
+            'div',
+            { class: 'stack' },
+            h('p', { class: 'muted small' }, `Remplacer ${ex.name} pour cette séance. Le remplaçant a son propre historique ; ${ex.name} n’est pas pénalisé.`),
+            options.map((o) =>
+              h(
+                'button',
+                {
+                  type: 'button',
+                  class: 'btn secondary block',
+                  onclick: async () => {
+                    w.substitutions = { ...(w.substitutions ?? {}), [ex.id]: o.id };
+                    await repo.saveWorkout(w);
+                    closeSheet();
+                    app.go(`#/session/ex/${o.id}`);
+                  },
+                },
+                o.name,
+              ),
+            ),
+          ),
+        ),
+    },
+    'Poste occupé ? Remplacer l’exercice',
   );
 }
 

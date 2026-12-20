@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { recommend, proposeExtraSet, proposeResume, plannedSets } from '../js/domain/progression.js';
 import { EXERCISES } from '../js/seed/exercises.js';
+import { warmupPlan } from '../js/domain/warmup.js';
+import { STRETCHES_BY_ID, STRETCH_PLANS, stretchSteps } from '../js/seed/stretches.js';
+import { TEMPLATES } from '../js/seed/program.js';
 
 const ex = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 const incline = ex['incline-dumbbell-bench-press'];
@@ -164,4 +167,51 @@ test('reprise après douleur proposée après 2 séances sans douleur', () => {
   assert.equal(proposeResume([occ([10], { date: 6 })], st), false);
   assert.equal(proposeResume([occ([10], { date: 6 }), occ([10], { date: 7 })], st), true);
   assert.equal(proposeResume([occ([10], { date: 6 }), occ([10], { date: 7, pain: true })], st), false);
+});
+
+test('échauffement complet du squat : barre seule, 50, 70 et 85 % arrondis par côté', () => {
+  // 20 kg par côté : 60 kg au total. 50 % = 30 kg → 5 kg par côté ; 70 % = 42 → 10 (11 arrondi à 1,25 inférieur) ; 85 % = 51 → 15.
+  const plan = warmupPlan(ex['back-squat'], 20, { barWeight: 20, increment: 1.25 });
+  assert.deepEqual(plan.map((p) => [p.load, p.reps]), [[0, 10], [5, 6], [10, 4], [15, 2]]);
+});
+
+test('échauffement court aux haltères : 50 % puis 75 %, arrondis à l’haltère inférieur', () => {
+  const plan = warmupPlan(ex['incline-dumbbell-bench-press'], 28, { increment: 2 });
+  assert.deepEqual(plan.map((p) => [p.load, p.reps]), [[14, 8], [20, 4]]);
+});
+
+test('échauffement au poids du corps et exercices sans échauffement', () => {
+  assert.deepEqual(warmupPlan(ex['pull-ups'], 5).map((p) => [p.load, p.reps]), [[0, 4]]);
+  assert.deepEqual(warmupPlan(ex['leg-extension'], 45), []);
+  assert.deepEqual(warmupPlan(ex['incline-dumbbell-bench-press'], null), []);
+  assert.deepEqual(warmupPlan(ex['back-squat'], null, { barWeight: 20 }).map((p) => p.load), [0]);
+});
+
+test('échauffement : aucune série égale ou supérieure à la charge de travail', () => {
+  const plan = warmupPlan(ex['romanian-deadlift'], 2.5, { barWeight: 20, increment: 1.25 });
+  assert.ok(plan.every((p) => p.load < 2.5));
+});
+
+test('remplaçants : chaque machine a un remplaçant existant, réciproquement déclaré', () => {
+  for (const e of EXERCISES) {
+    for (const s of e.substitutes ?? []) {
+      assert.ok(ex[s], `${s} introuvable`);
+      assert.ok(ex[s].substituteFor?.includes(e.id) || ex[s].substitutes?.includes(e.id), `${s} ne déclare pas ${e.id}`);
+    }
+  }
+  for (const id of ['seated-leg-curl', 'leg-extension', 'calf-press', 'standing-calf-raise', 'cable-lateral-raise', 'face-pull', 'reverse-pec-deck', 'cable-crunch', 'back-squat', 'barbell-hip-thrust']) {
+    assert.ok(ex[id].substitutes?.length, `${id} sans remplaçant`);
+  }
+});
+
+test('étirements : chaque séance a sa routine, unilatéraux en deux côtés', () => {
+  for (const t of TEMPLATES) assert.deepEqual(t.stretches, STRETCH_PLANS[t.id]);
+  for (const ids of Object.values(STRETCH_PLANS)) for (const id of ids) assert.ok(STRETCHES_BY_ID[id], id);
+  const steps = stretchSteps(['stretch-quad-standing', 'stretch-knees-chest']);
+  assert.deepEqual(steps.map((s) => s.side), ['Côté gauche', 'Côté droit', null]);
+});
+
+test('reclassement : lombaires et adducteurs travaillés en direct', () => {
+  assert.ok(ex['romanian-deadlift'].muscles.primary.includes('Lombaires'));
+  assert.ok(ex['back-squat'].muscles.primary.includes('Adducteurs'));
 });

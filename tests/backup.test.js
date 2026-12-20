@@ -10,7 +10,8 @@ const fresh = () => Repo.open(indexedDB, `test-${n++}`);
 test('premier lancement : programme, exercices et charges de référence installés', async () => {
   const repo = await fresh();
   assert.equal(repo.templates.length, 4);
-  assert.equal(Object.keys(repo.exercises).length, 27);
+  assert.equal(Object.keys(repo.exercises).length, 37);
+  assert.equal(repo.templates[0].stretches.length, 6);
   assert.equal(repo.state('back-squat').load, 20);
   assert.equal(repo.state('incline-dumbbell-bench-press').load, 28);
   assert.equal(repo.state('seated-leg-curl').load, null);
@@ -86,5 +87,35 @@ test('restauration refusée pour un fichier étranger ou incomplet, sans rien ef
   assert.equal(validateBackup({ app: 'workout-app', schemaVersion: 1, stores: { sets: 'x' } }).ok, false);
   assert.equal(validateBackup({ app: 'workout-app', schemaVersion: 99, stores: {} }).ok, false);
   await assert.rejects(importAll(repo.db, { app: 'autre' }));
-  assert.equal((await repo.db.getAll('exercises')).length, 27);
+  assert.equal((await repo.db.getAll('exercises')).length, 37);
+});
+
+test('mise à jour du contenu : une base de la version 1 reçoit remplaçants, échauffements et étirements sans perdre ses données', async () => {
+  const name = `test-${n++}`;
+  const repo = await Repo.open(indexedDB, name);
+  // Simule une installation faite avec la première version.
+  const squat = { ...repo.exercises['back-squat'], execution: 'Mon texte', muscles: { primary: ['Quadriceps', 'Fessiers'], secondary: ['Adducteurs'] } };
+  delete squat.warmup;
+  delete squat.substitutes;
+  await repo.db.put('exercises', squat);
+  await repo.db.delete('exercises', 'leg-press');
+  const s1 = { ...repo.templates[0] };
+  delete s1.stretches;
+  s1.items = s1.items.slice(0, 2);
+  await repo.db.put('templates', s1);
+  await repo.setSetting('seedVersion', 1);
+  const w = await repo.startWorkout({ templateId: 's1', mode: 'normal' });
+  await repo.addSet({ workoutId: w.id, exerciseId: 'back-squat', load: 20, reps: 8 });
+  repo.db.close();
+
+  const up = await Repo.open(indexedDB, name);
+  assert.equal(up.settings.seedVersion, 2);
+  assert.equal(up.exercises['back-squat'].execution, 'Mon texte');
+  assert.equal(up.exercises['back-squat'].warmup, 'full');
+  assert.deepEqual(up.exercises['back-squat'].substitutes, ['leg-press']);
+  assert.ok(up.exercises['back-squat'].muscles.primary.includes('Adducteurs'));
+  assert.ok(up.exercises['leg-press']);
+  assert.equal(up.templates[0].items.length, 2, 'programme modifié conservé');
+  assert.equal(up.templates[0].stretches.length, 6);
+  assert.equal((await up.setsFor(w.id)).length, 1);
 });

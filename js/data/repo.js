@@ -4,6 +4,20 @@ import { Database, uid } from './db.js';
 import { EXERCISES } from '../seed/exercises.js';
 import { TEMPLATES, DEFAULT_SETTINGS, defaultIncrement } from '../seed/program.js';
 
+function initialState(e) {
+  return {
+    exerciseId: e.id,
+    load: e.refLoad ?? null,
+    manualLoad: null,
+    stageIndex: e.defaultStage ?? 0,
+    suspended: false,
+    suspendedAt: null,
+    extraSets: 0,
+    restOverride: null,
+    lastDecision: null,
+  };
+}
+
 export class Repo {
   constructor(db) {
     this.db = db;
@@ -24,25 +38,39 @@ export class Repo {
     const seeded = await this.db.get('settings', 'seedVersion');
     if (!seeded) await this.seed();
     await this.reload();
+    if ((this.settings.seedVersion ?? 1) < DEFAULT_SETTINGS.seedVersion) {
+      await this.migrateSeed();
+      await this.reload();
+    }
+  }
+
+  // Mise à jour du contenu de départ sans toucher aux données de l'utilisateur.
+  async migrateSeed() {
+    const from = this.settings.seedVersion ?? 1;
+    if (from < 2) {
+      for (const e of EXERCISES) {
+        const cur = this.exercises[e.id];
+        if (!cur) {
+          await this.db.put('exercises', { ...e, custom: false });
+          if (!this.states[e.id]) await this.db.put('progression', initialState(e));
+          continue;
+        }
+        const next = { ...cur, warmup: e.warmup, substitutes: e.substitutes, substituteFor: e.substituteFor };
+        if (e.id === 'back-squat' || e.id === 'romanian-deadlift') next.muscles = e.muscles;
+        await this.db.put('exercises', next);
+      }
+      for (const t of TEMPLATES) {
+        const cur = this.templates.find((x) => x.id === t.id);
+        if (cur && !cur.stretches) await this.db.put('templates', { ...cur, stretches: t.stretches });
+      }
+    }
+    await this.setSetting('seedVersion', DEFAULT_SETTINGS.seedVersion);
   }
 
   async seed() {
     await this.db.putMany('exercises', EXERCISES.map((e) => ({ ...e, custom: false })));
     await this.db.putMany('templates', TEMPLATES);
-    await this.db.putMany(
-      'progression',
-      EXERCISES.map((e) => ({
-        exerciseId: e.id,
-        load: e.refLoad ?? null,
-        manualLoad: null,
-        stageIndex: e.defaultStage ?? 0,
-        suspended: false,
-        suspendedAt: null,
-        extraSets: 0,
-        restOverride: null,
-        lastDecision: null,
-      })),
-    );
+    await this.db.putMany('progression', EXERCISES.map(initialState));
     await this.db.putMany(
       'settings',
       Object.entries(DEFAULT_SETTINGS).map(([key, value]) => ({ key, value })),

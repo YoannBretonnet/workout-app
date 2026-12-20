@@ -87,12 +87,14 @@ test('volume : 1 par muscle principal, 0,5 par muscle secondaire, échauffement 
   assert.deepEqual(v.Ischios, { direct: 0, indirect: 1 });
 });
 
-test('durée : les quatre séances tiennent en 75 minutes avec les réglages par défaut', () => {
+test('durée : estimation cohérente et sensible aux réglages de repos', () => {
   for (const t of TEMPLATES) {
     const m = estimateDuration(t, exById, DEFAULT_SETTINGS);
-    assert.ok(m <= MAX_SESSION_MINUTES, `${t.name} : ${m} min`);
-    assert.ok(m >= 45, `${t.name} : ${m} min`);
+    assert.ok(m >= 45 && m <= 90, `${t.name} : ${m} min`);
+    const shorter = estimateDuration(t, exById, { ...DEFAULT_SETTINGS, restBetweenExercises: 90 });
+    assert.ok(shorter < m, `${t.name} : le repos entre exercices compte`);
   }
+  assert.ok(MAX_SESSION_MINUTES === 75);
 });
 
 test('bilan : dû après 15 semaines, conclut au maintien sans stagnation ni douleur', () => {

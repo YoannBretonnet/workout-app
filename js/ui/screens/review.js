@@ -77,11 +77,11 @@ export async function renderReview(app) {
       'section',
       { class: 'card' },
       h('h2', null, 'Équilibre du programme'),
-      h('p', { class: 'muted small' }, 'Séries par semaine et par muscle : direct / indirect.'),
+      h('p', { class: 'muted small' }, 'Séries par semaine et par muscle : direct / indirect. « indirect » seul : le muscle travaille en soutien, sans exercice dédié.'),
       barList(
         Object.entries(r.volume)
           .sort((a, b) => b[1].direct - a[1].direct)
-          .map(([m, v]) => ({ label: m, value: v.direct, value2: v.indirect, text: `${fmtNum(v.direct)} / ${fmtNum(v.indirect)}` })),
+          .map(([m, v]) => ({ label: m, value: v.direct, value2: v.indirect, text: v.direct ? `${fmtNum(v.direct)} / ${fmtNum(v.indirect)}` : `indirect ${fmtNum(v.indirect)}` })),
       ),
     ),
     h(

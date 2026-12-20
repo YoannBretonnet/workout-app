@@ -1,7 +1,10 @@
-// Estimation de la durée d'une séance. Hypothèses : échauffement général 7,5 min,
-// séries progressives 4 min avant le premier exercice chargé lourd, une série dure
-// 45 s (1 min 30 en unilatéral, 30 s pour un maintien), le repos après la dernière
-// série sert de transition, un bloc de pratique dure le milieu de sa plage.
+// Estimation de la durée d'une séance. Hypothèses : échauffement général 7,5 min ;
+// séries d'échauffement 4 min (schéma complet), 2 min (court) ou 1 min (poids du corps) ;
+// une série dure 45 s (1 min 30 en unilatéral, 30 s pour un maintien) ; repos prévu entre
+// les séries, puis repos entre exercices après la dernière ; un bloc de pratique dure le
+// milieu de sa plage. Les étirements de fin de séance sont comptés à part.
+
+const WARMUP_MINUTES = { full: 4, short: 2, bodyweight: 1 };
 
 export const MAX_SESSION_MINUTES = 75;
 
@@ -19,22 +22,19 @@ export function restSecondsFor(exercise, settings, override) {
 
 export function estimateDuration(template, exercisesById, settings, { extraSets = {} } = {}) {
   let minutes = 7.5;
-  let rampDone = false;
+  const transition = (settings.restBetweenExercises ?? 150) / 60;
   for (const item of template.items) {
     const ex = exercisesById[item.exerciseId];
     if (!ex) continue;
     if (item.practice) {
-      minutes += (item.practice.min + item.practice.max) / 2;
+      minutes += (item.practice.min + item.practice.max) / 2 + transition;
       continue;
     }
-    if (!rampDone && ex.category === 'heavy' && ex.loadMode !== 'bodyweight') {
-      minutes += 4;
-      rampDone = true;
-    }
+    minutes += WARMUP_MINUTES[ex.warmup] ?? 0;
     const sets = item.sets + Math.min(extraSets[item.exerciseId] ?? 0, (item.setsMax ?? item.sets) - item.sets);
     const work = ex.metric === 'hold' || ex.stages?.[0]?.metric === 'hold' ? 0.5 : ex.unilateral ? 1.5 : 0.75;
     const rest = restSecondsFor(ex, settings, item.rest) / 60;
-    minutes += sets * (work + rest);
+    minutes += sets * work + Math.max(0, sets - 1) * rest + transition;
   }
   return Math.round(minutes);
 }

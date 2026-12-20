@@ -154,7 +154,7 @@ export function reviewToText(r) {
   lines.push('');
   lines.push('Séries par semaine et par muscle (direct / indirect) :');
   for (const [m, v] of Object.entries(r.volume).sort((a, b) => b[1].direct - a[1].direct)) {
-    lines.push(`- ${m} : ${String(v.direct).replace('.', ',')} / ${String(v.indirect).replace('.', ',')}`);
+    lines.push(v.direct ? `- ${m} : ${String(v.direct).replace('.', ',')} / ${String(v.indirect).replace('.', ',')}` : `- ${m} : travail indirect seulement (${String(v.indirect).replace('.', ',')})`);
   }
   lines.push('');
   lines.push('Constats :');

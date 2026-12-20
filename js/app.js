@@ -11,14 +11,16 @@ import { renderLibrary, renderExerciseDetail } from './ui/screens/library.js';
 import { renderProgress } from './ui/screens/progress.js';
 import { renderReview } from './ui/screens/review.js';
 import { renderSettings } from './ui/screens/settings.js';
+import { renderStretch } from './ui/screens/stretch.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 
 const ROUTES = [
   { re: /^#\/?$/, view: renderHome, tab: 'home' },
   { re: /^#\/start$/, view: renderStart, session: true },
   { re: /^#\/session$/, view: renderSession, session: true },
   { re: /^#\/session\/ex\/([\w-]+)$/, view: renderExercise, keys: ['id'], session: true },
+  { re: /^#\/stretch$/, view: renderStretch, session: true, stretch: true },
   { re: /^#\/program$/, view: renderProgram, tab: 'program' },
   { re: /^#\/library$/, view: renderLibrary, tab: 'library' },
   { re: /^#\/library\/([\w-]+)$/, view: renderExerciseDetail, keys: ['id'], tab: 'library' },
@@ -88,7 +90,7 @@ async function main() {
       document.body.classList.toggle('in-session', Boolean(route.session));
       renderNav(route.tab);
       window.scrollTo(0, sameRoute ? scroll : 0);
-      app.wantWakeLock = Boolean(route.session && repo.settings.wakeLock && app.activeWorkout);
+      app.wantWakeLock = Boolean(route.session && repo.settings.wakeLock && (app.activeWorkout || route.stretch));
       if (app.wantWakeLock) requestWakeLock();
       else releaseWakeLock();
     },

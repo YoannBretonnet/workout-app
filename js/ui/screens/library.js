@@ -33,7 +33,7 @@ export async function renderLibrary(app) {
             'a',
             { class: 'item-btn', href: `#/library/${e.id}` },
             h('span', { class: 'item-name' }, e.name),
-            h('span', { class: 'muted small' }, `${(e.muscles?.primary ?? []).join(', ')}${inProgram.has(e.id) ? '' : ' · hors programme'}`),
+            h('span', { class: 'muted small' }, `${(e.muscles?.primary ?? []).join(', ')}${inProgram.has(e.id) ? '' : e.substituteFor ? ' · remplaçant' : ' · hors programme'}`),
           ),
         ),
       );
@@ -149,9 +149,23 @@ export async function renderExerciseDetail(app, params) {
       ex.variants?.length ? [h('h3', null, 'Variantes'), h('ul', null, ex.variants.map((e) => h('li', null, e)))] : null,
       h('button', { type: 'button', class: 'link-btn', onclick: () => editTexts(app, ex) }, 'Modifier la fiche'),
     ),
+    substitutesSection(repo, ex),
     stages,
     settings,
     histSection,
+  );
+}
+
+function substitutesSection(repo, ex) {
+  const subs = (ex.substitutes ?? []).map((id) => repo.exercises[id]).filter(Boolean);
+  const of = (ex.substituteFor ?? []).map((id) => repo.exercises[id]).filter(Boolean);
+  if (!subs.length && !of.length) return null;
+  return h(
+    'section',
+    { class: 'card' },
+    h('h2', null, 'Poste occupé'),
+    subs.length ? h('p', null, 'Remplaçant : ', subs.map((s, i) => [i ? ', ' : '', h('a', { href: `#/library/${s.id}` }, s.name)])) : null,
+    of.length ? h('p', null, 'Remplace : ', of.map((s, i) => [i ? ', ' : '', h('a', { href: `#/library/${s.id}` }, s.name)])) : null,
   );
 }
 

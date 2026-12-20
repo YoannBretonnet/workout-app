@@ -113,6 +113,7 @@ export async function renderSettings(app) {
       num('restCompound', 'Autres polyarticulaires', { step: 15, unit: 's', min: 15 }),
       num('restIsolation', 'Isolation', { step: 15, unit: 's', min: 15 }),
       num('restSkill', 'Figures techniques', { step: 15, unit: 's', min: 15 }),
+      num('restBetweenExercises', 'Entre deux exercices (démarre seul)', { step: 15, unit: 's', min: 15 }),
     ),
 
     h('section', { class: 'card' }, h('h2', null, 'Chronomètre'), sw('timerSound', 'Signal sonore'), sw('timerVibrate', 'Vibration'), sw('wakeLock', 'Garder l’écran allumé pendant la séance'), h('p', { class: 'muted small' }, 'Écran verrouillé, Android peut bloquer le signal. Le temps affiché reste juste au retour.')),

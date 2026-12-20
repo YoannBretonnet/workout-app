@@ -228,7 +228,7 @@ async function volumeView(app, params) {
   const vol = muscleVolume(sets, repo.exercises);
   const factor = days === 7 ? 1 : 7 / days;
   const items = Object.entries(vol)
-    .map(([m, v]) => ({ label: m, value: v.direct * factor, value2: v.indirect * factor, text: `${fmtNum(v.direct * factor)} / ${fmtNum(v.indirect * factor)}` }))
+    .map(([m, v]) => ({ label: m, value: v.direct * factor, value2: v.indirect * factor, text: v.direct ? `${fmtNum(v.direct * factor)} / ${fmtNum(v.indirect * factor)}` : `indirect ${fmtNum(v.indirect * factor)}` }))
     .sort((a, b) => b.value + b.value2 - (a.value + a.value2));
   return h(
     'div',
@@ -247,7 +247,7 @@ async function volumeView(app, params) {
       h('h2', null, 'Séries par muscle'),
       h('p', { class: 'legend small' }, h('span', { class: 'sw a' }), 'Direct (muscle principal, 1 par série)', h('span', { class: 'sw b' }), 'Indirect (secondaire, 0,5)'),
       items.length ? barList(items) : emptyState('Aucune série sur la période.'),
-      h('p', { class: 'muted small' }, 'Les séries d’échauffement ne sont pas comptées.'),
+      h('p', { class: 'muted small' }, 'Les séries d’échauffement ne sont pas comptées. « indirect » : aucun exercice ne cible ce muscle en priorité, il travaille en soutien.'),
     ),
   );
 }

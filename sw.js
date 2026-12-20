@@ -3,7 +3,7 @@
 
 importScripts('./sw-photos.js');
 
-const CACHE = 'workout-app-v1.1.0';
+const CACHE = 'workout-app-v1.2.0';
 
 const ASSETS = [
   './',
@@ -25,9 +25,11 @@ const ASSETS = [
   './js/domain/readiness.js',
   './js/domain/review.js',
   './js/domain/volume.js',
+  './js/domain/warmup.js',
   './js/seed/exercises.js',
   './js/seed/photos.js',
   './js/seed/program.js',
+  './js/seed/stretches.js',
   './js/ui/components.js',
   './js/ui/dom.js',
   './js/ui/timer.js',
@@ -38,6 +40,7 @@ const ASSETS = [
   './js/ui/screens/review.js',
   './js/ui/screens/session.js',
   './js/ui/screens/settings.js',
+  './js/ui/screens/stretch.js',
 ];
 
 self.addEventListener('install', (event) => {

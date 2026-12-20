@@ -1,6 +1,9 @@
 // Programme initial : cycle de quatre séances (cahier des charges, section 2).
 // Pull Ups, Chin Ups et Dips en 6 à 12 répétitions (décision du 9 décembre 2026).
+// stretches : étirements de fin de séance (validés le 20 décembre 2026).
 // heavyGroups sert à repérer deux séances lourdes du même groupe à moins de 48 h.
+
+import { STRETCH_PLANS } from './stretches.js';
 
 export const TEMPLATES = [
   {
@@ -9,6 +12,7 @@ export const TEMPLATES = [
     name: 'Séance 1',
     title: 'Musculation, dominante quadriceps',
     heavyGroups: ['jambes'],
+    stretches: STRETCH_PLANS.s1,
     items: [
       { exerciseId: 'back-squat', sets: 3, repMin: 6, repMax: 10 },
       { exerciseId: 'bulgarian-split-squat', sets: 3, repMin: 8, repMax: 12 },
@@ -24,6 +28,7 @@ export const TEMPLATES = [
     name: 'Séance 2',
     title: 'Calisthenics, force et équilibre',
     heavyGroups: ['tirage', 'poussée'],
+    stretches: STRETCH_PLANS.s2,
     items: [
       { exerciseId: 'handstand', practice: { min: 5, max: 10 } },
       { exerciseId: 'pull-ups', sets: 3, repMin: 6, repMax: 12 },
@@ -41,6 +46,7 @@ export const TEMPLATES = [
     name: 'Séance 3',
     title: 'Musculation, chaîne postérieure',
     heavyGroups: ['jambes'],
+    stretches: STRETCH_PLANS.s3,
     items: [
       { exerciseId: 'romanian-deadlift', sets: 3, repMin: 8, repMax: 12 },
       { exerciseId: 'barbell-hip-thrust', sets: 3, repMin: 8, repMax: 12 },
@@ -57,6 +63,7 @@ export const TEMPLATES = [
     name: 'Séance 4',
     title: 'Calisthenics, hypertrophie et maîtrise corporelle',
     heavyGroups: ['tirage', 'poussée'],
+    stretches: STRETCH_PLANS.s4,
     items: [
       { exerciseId: 'front-lever', practice: { min: 5, max: 10 } },
       { exerciseId: 'chin-ups', sets: 3, repMin: 6, repMax: 12 },
@@ -77,6 +84,7 @@ export const DEFAULT_SETTINGS = {
   restCompound: 120,
   restIsolation: 90,
   restSkill: 120,
+  restBetweenExercises: 150,
   incBarbellSide: 1.25,
   incBarbellTotal: 2.5,
   incDumbbell: 2,
@@ -94,7 +102,7 @@ export const DEFAULT_SETTINGS = {
   targetWeight: 75,
   reviewWeeks: 15,
   lastReviewAt: null,
-  seedVersion: 1,
+  seedVersion: 2,
 };
 
 export function defaultIncrement(exercise, settings) {
@@ -105,6 +113,7 @@ export function defaultIncrement(exercise, settings) {
     case 'barbell_total':
       return settings.incBarbellTotal;
     case 'dumbbell_each':
+    case 'single':
       return settings.incDumbbell;
     case 'machine':
       return settings.incMachine;
