@@ -30,7 +30,12 @@ def norm(s):
 
 def exercises():
     src = (ROOT / 'js/seed/exercises.js').read_text(encoding='utf8') + (ROOT / 'js/seed/stretches.js').read_text(encoding='utf8')
-    pairs = re.findall(r"id: '([^']+)',\s*\n\s*name: '([^']+)'", src)
+    # Chaque fiche : un id puis, quelques lignes plus loin, son name.
+    pairs = []
+    for m in re.finditer(r"^\s*id: '([^']+)',", src, re.M):
+        n = re.compile(r"^\s*name: '((?:[^'\\]|\\.)+)',", re.M).search(src, m.end())
+        if n:
+            pairs.append((m.group(1), n.group(1).replace("\\'", "'")))
     out = {}
     for ex_id, name in pairs:
         out[norm(ex_id)] = ex_id
@@ -122,8 +127,8 @@ def split_one(path, ex_id):
         first, second = img.crop((0, 0, a, h)), img.crop((b, 0, w, h))
     else:
         first, second = img.crop((0, 0, w, a)), img.crop((0, b, w, h))
-    if gutter:
-        first, second = (trim(first, 'right'), trim(second, 'left')) if axis == 0 else (trim(first, 'bottom'), trim(second, 'top'))
+    # Retire une éventuelle fine ligne de séparation restée au bord (trim ne coupe jamais plus de 10 %).
+    first, second = (trim(first, 'right'), trim(second, 'left')) if axis == 0 else (trim(first, 'bottom'), trim(second, 'top'))
     out = ROOT / 'photos' / ex_id
     save(first, out / 'start.jpg')
     save(second, out / 'end.jpg')
