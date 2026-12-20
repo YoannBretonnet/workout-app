@@ -1,6 +1,6 @@
 import { h, icon, daysAgo, fmtNum, fmtClock, fmtDate } from '../dom.js';
 import { toast } from '../components.js';
-import { estimateDuration, MAX_SESSION_MINUTES } from '../../domain/duration.js';
+import { estimateDuration } from '../../domain/duration.js';
 import { deloadAssessment, DELOAD_SESSIONS } from '../../domain/deload.js';
 import { reviewStatus } from '../../domain/review.js';
 import { stretchSeconds } from '../../seed/stretches.js';
@@ -38,7 +38,7 @@ export async function renderHome(app) {
         h('p', { class: 'eyebrow' }, 'Prochaine séance du cycle'),
         h('h2', null, next.name),
         h('p', { class: 'lead' }, next.title),
-        h('p', { class: `muted small${minutes > MAX_SESSION_MINUTES ? ' warn' : ''}` }, `Environ ${minutes} min${stretchMin ? ` + ${stretchMin} min d’étirements` : ''} · ${next.items.length} exercices`),
+        h('p', { class: 'muted small' }, `Environ ${minutes} min${stretchMin ? ` + ${stretchMin} min d’étirements` : ''} · ${next.items.length} exercices`),
         h(
           'ul',
           { class: 'compact' },

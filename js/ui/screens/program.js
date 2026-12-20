@@ -2,7 +2,7 @@
 
 import { h, icon, fmtRest } from '../dom.js';
 import { sheet, closeSheet, confirmSheet, stepper, toast } from '../components.js';
-import { estimateDuration, MAX_SESSION_MINUTES, restSecondsFor } from '../../domain/duration.js';
+import { estimateDuration, restSecondsFor } from '../../domain/duration.js';
 import { stretchSeconds, STRETCHES_BY_ID } from '../../seed/stretches.js';
 
 function itemSummary(item, ex) {
@@ -29,7 +29,7 @@ export async function renderProgram(app) {
         h('div', null, h('p', { class: 'eyebrow' }, `${t.name}${t.id === nextId ? ' · prochaine' : ''}`), h('h2', null, t.title)),
         h('button', { type: 'button', class: 'link-btn', onclick: () => editTemplate(app, t) }, 'Renommer'),
       ),
-      h('p', { class: `small ${minutes > MAX_SESSION_MINUTES ? 'warn' : 'muted'}` }, `Durée estimée : ${minutes} min${minutes > MAX_SESSION_MINUTES ? ` (au-delà de ${MAX_SESSION_MINUTES} min)` : ''}${t.stretches?.length ? `, puis ${Math.round(stretchSeconds(t.stretches) / 60)} min d’étirements` : ''}`),
+      h('p', { class: 'small muted' }, `Durée estimée : ${minutes} min${t.stretches?.length ? `, puis ${Math.round(stretchSeconds(t.stretches) / 60)} min d’étirements` : ''}`),
       h(
         'ul',
         { class: 'items' },
