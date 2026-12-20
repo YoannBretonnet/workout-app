@@ -10,6 +10,10 @@ export const BUNDLED_PHOTOS = {
     "start",
     "end"
   ],
+  "band-pull-apart": [
+    "start",
+    "end"
+  ],
   "barbell-hip-thrust": [
     "start",
     "end"
@@ -42,6 +46,14 @@ export const BUNDLED_PHOTOS = {
     "start",
     "end"
   ],
+  "dumbbell-glute-bridge": [
+    "start",
+    "end"
+  ],
+  "dumbbell-lateral-raise": [
+    "start",
+    "end"
+  ],
   "face-pull": [
     "start",
     "end"
@@ -62,6 +74,10 @@ export const BUNDLED_PHOTOS = {
     "start",
     "end"
   ],
+  "heels-elevated-goblet-squat": [
+    "start",
+    "end"
+  ],
   "incline-dumbbell-bench-press": [
     "start",
     "end"
@@ -74,11 +90,23 @@ export const BUNDLED_PHOTOS = {
     "start",
     "end"
   ],
+  "leg-press": [
+    "start",
+    "end"
+  ],
+  "lying-leg-curl": [
+    "start",
+    "end"
+  ],
   "pike-push-ups": [
     "start",
     "end"
   ],
   "pull-ups": [
+    "start",
+    "end"
+  ],
+  "rear-delt-raise": [
     "start",
     "end"
   ],
@@ -102,11 +130,23 @@ export const BUNDLED_PHOTOS = {
     "start",
     "end"
   ],
+  "single-leg-dumbbell-calf-raise": [
+    "start",
+    "end"
+  ],
   "standing-calf-raise": [
     "start",
     "end"
   ],
+  "swiss-ball-leg-curl": [
+    "start",
+    "end"
+  ],
   "tuck-l-sit": [
+    "start",
+    "end"
+  ],
+  "weighted-floor-crunch": [
     "start",
     "end"
   ]
