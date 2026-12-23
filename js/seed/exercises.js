@@ -31,6 +31,7 @@ export const EXERCISES = [
   },
   {
     id: 'bulgarian-split-squat',
+    warmup: 'single',
     name: 'Bulgarian Split Squat',
     category: 'compound',
     progression: 'load',
@@ -46,6 +47,7 @@ export const EXERCISES = [
   },
   {
     id: 'seated-leg-curl',
+    warmup: 'light',
     substitutes: ['lying-leg-curl', 'swiss-ball-leg-curl'],
     name: 'Seated Leg Curl',
     category: 'isolation',
@@ -77,6 +79,7 @@ export const EXERCISES = [
   },
   {
     id: 'cable-lateral-raise',
+    warmup: 'light',
     substitutes: ['dumbbell-lateral-raise'],
     name: 'Cable Lateral Raise',
     category: 'isolation',
@@ -93,6 +96,7 @@ export const EXERCISES = [
   },
   {
     id: 'calf-press',
+    warmup: 'light',
     substitutes: ['standing-calf-raise'],
     name: 'Calf Press',
     category: 'isolation',
@@ -111,6 +115,7 @@ export const EXERCISES = [
   // Séance 2
   {
     id: 'handstand',
+    warmup: 'wrists',
     name: 'Handstand Practice',
     category: 'skill',
     progression: 'stage',
@@ -198,6 +203,7 @@ export const EXERCISES = [
   },
   {
     id: 'tuck-l-sit',
+    warmup: 'wrists',
     name: 'Tuck L-sit Progression',
     category: 'skill',
     progression: 'stage',
@@ -283,6 +289,7 @@ export const EXERCISES = [
   },
   {
     id: 'leg-extension',
+    warmup: 'light',
     substitutes: ['heels-elevated-goblet-squat'],
     name: 'Leg Extension',
     category: 'isolation',
@@ -299,6 +306,7 @@ export const EXERCISES = [
   },
   {
     id: 'standing-calf-raise',
+    warmup: 'light',
     substitutes: ['calf-press', 'single-leg-dumbbell-calf-raise'],
     name: 'Standing Calf Raise',
     category: 'isolation',
@@ -314,6 +322,7 @@ export const EXERCISES = [
   },
   {
     id: 'cable-crunch',
+    warmup: 'light',
     substitutes: ['weighted-floor-crunch'],
     name: 'Cable Crunch',
     category: 'isolation',
@@ -332,6 +341,7 @@ export const EXERCISES = [
   // Séance 4
   {
     id: 'front-lever',
+    warmup: 'scapulae',
     name: 'Front Lever Progression',
     category: 'skill',
     progression: 'stage',
@@ -367,6 +377,7 @@ export const EXERCISES = [
   },
   {
     id: 'deficit-push-ups',
+    warmup: 'pushups',
     name: 'Deficit Push Ups',
     category: 'compound',
     progression: 'stage',
@@ -458,6 +469,7 @@ export const EXERCISES = [
   // Remplaçants quand la machine ou le poste est occupé (validés le 20 décembre 2026).
   {
     id: 'leg-press',
+    warmup: 'full',
     name: 'Leg Press',
     category: 'compound',
     progression: 'load',
@@ -472,6 +484,7 @@ export const EXERCISES = [
   },
   {
     id: 'lying-leg-curl',
+    warmup: 'light',
     name: 'Lying Leg Curl',
     category: 'isolation',
     progression: 'load',
@@ -501,6 +514,7 @@ export const EXERCISES = [
   },
   {
     id: 'heels-elevated-goblet-squat',
+    warmup: 'light',
     name: 'Heels-elevated Goblet Squat',
     category: 'compound',
     progression: 'load',
@@ -515,6 +529,7 @@ export const EXERCISES = [
   },
   {
     id: 'single-leg-dumbbell-calf-raise',
+    warmup: 'light',
     name: 'Single-leg Dumbbell Calf Raise',
     category: 'isolation',
     progression: 'load',
@@ -530,6 +545,7 @@ export const EXERCISES = [
   },
   {
     id: 'dumbbell-lateral-raise',
+    warmup: 'light',
     name: 'Dumbbell Lateral Raise',
     category: 'isolation',
     progression: 'load',
@@ -573,6 +589,7 @@ export const EXERCISES = [
   },
   {
     id: 'weighted-floor-crunch',
+    warmup: 'light',
     name: 'Weighted Floor Crunch',
     category: 'isolation',
     progression: 'load',
@@ -587,6 +604,7 @@ export const EXERCISES = [
   },
   {
     id: 'dumbbell-glute-bridge',
+    warmup: 'short',
     name: 'Dumbbell Glute Bridge',
     category: 'compound',
     progression: 'load',

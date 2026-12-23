@@ -109,7 +109,8 @@ test('mise à jour du contenu : une base de la version 1 reçoit remplaçants, �
   repo.db.close();
 
   const up = await Repo.open(indexedDB, name);
-  assert.equal(up.settings.seedVersion, 2);
+  assert.equal(up.settings.seedVersion, 3);
+  assert.equal(up.exercises['leg-extension'].warmup, 'light');
   assert.equal(up.exercises['back-squat'].execution, 'Mon texte');
   assert.equal(up.exercises['back-squat'].warmup, 'full');
   assert.deepEqual(up.exercises['back-squat'].substitutes, ['leg-press']);

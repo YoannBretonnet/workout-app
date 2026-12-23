@@ -102,7 +102,7 @@ export const DEFAULT_SETTINGS = {
   targetWeight: 75,
   reviewWeeks: 15,
   lastReviewAt: null,
-  seedVersion: 2,
+  seedVersion: 3,
 };
 
 export function defaultIncrement(exercise, settings) {

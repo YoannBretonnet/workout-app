@@ -182,9 +182,25 @@ test('échauffement court aux haltères : 50 % puis 75 %, arrondis à l’haltè
 
 test('échauffement au poids du corps et exercices sans échauffement', () => {
   assert.deepEqual(warmupPlan(ex['pull-ups'], 5).map((p) => [p.load, p.reps]), [[0, 4]]);
-  assert.deepEqual(warmupPlan(ex['leg-extension'], 45), []);
-  assert.deepEqual(warmupPlan(ex['incline-dumbbell-bench-press'], null), []);
-  assert.deepEqual(warmupPlan(ex['back-squat'], null, { barWeight: 20 }).map((p) => p.load), [0]);
+  assert.deepEqual(warmupPlan(ex['face-pull'], 20), []);
+  assert.deepEqual(warmupPlan(ex['hammer-curl'], 12), []);
+});
+
+test('échauffements complétés (23 décembre) : isolation, split squat, presse, pompes, figures', () => {
+  assert.deepEqual(warmupPlan(ex['leg-extension'], 45, { increment: 2.5 }).map((p) => [p.load, p.reps]), [[22.5, 10]]);
+  assert.deepEqual(warmupPlan(ex['bulgarian-split-squat'], 16, { increment: 2 }).map((p) => [p.load, p.reps]), [[8, 8]]);
+  assert.deepEqual(warmupPlan(ex['leg-press'], 100, { increment: 2.5 }).map((p) => [p.load, p.reps]), [[30, 10], [50, 6], [70, 4], [85, 2]]);
+  assert.deepEqual(warmupPlan(ex['deficit-push-ups'], 0).map((p) => [p.text, p.reps]), [['Pompes classiques', 5]]);
+  assert.equal(warmupPlan(ex['handstand'], null).length, 3);
+  assert.equal(warmupPlan(ex['front-lever'], null).length, 2);
+  for (const id of ['seated-leg-curl', 'cable-lateral-raise', 'calf-press', 'standing-calf-raise', 'cable-crunch', 'tuck-l-sit']) assert.ok(warmupPlan(ex[id], 20).length, id);
+});
+
+test('échauffement sans charge connue : décrit au lieu d’être absent', () => {
+  const inc = warmupPlan(ex['incline-dumbbell-bench-press'], null);
+  assert.deepEqual(inc.map((p) => [p.load, p.reps, p.label]), [[null, 8, 'charge légère'], [null, 4, 'charge moyenne']]);
+  assert.deepEqual(warmupPlan(ex['back-squat'], null, { barWeight: 20 }).map((p) => p.load), [0, null, null, null]);
+  assert.equal(warmupPlan(ex['seated-leg-curl'], null)[0].label, 'charge légère');
 });
 
 test('échauffement : aucune série égale ou supérieure à la charge de travail', () => {

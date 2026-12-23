@@ -64,6 +64,14 @@ export class Repo {
         if (cur && !cur.stretches) await this.db.put('templates', { ...cur, stretches: t.stretches });
       }
     }
+    if (from < 3) {
+      // Échauffements complétés le 23 décembre 2026.
+      const current = Object.fromEntries((await this.db.getAll('exercises')).map((e) => [e.id, e]));
+      for (const e of EXERCISES) {
+        const cur = current[e.id];
+        if (cur && cur.warmup !== e.warmup) await this.db.put('exercises', { ...cur, warmup: e.warmup });
+      }
+    }
     await this.setSetting('seedVersion', DEFAULT_SETTINGS.seedVersion);
   }
 

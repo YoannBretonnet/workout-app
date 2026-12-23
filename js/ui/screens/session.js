@@ -621,13 +621,21 @@ function warmupCard(app, w, ex, rec, warm, stage, rerender) {
     const p = plan[i];
     const load = done ? done.load : p.load;
     const reps = done ? done.reps : p.reps;
+    const text = done?.note ?? p?.text;
+    const loadText = text
+      ? text
+      : load == null
+        ? p?.label ?? ''
+        : ex.loadMode === 'bodyweight' && !load
+          ? 'PDC'
+          : formatLoadShort(ex.loadMode, load);
     rows.push(
       h(
         'li',
-        { class: `set-row warm${done ? ' done' : ''}` },
+        { class: `set-row warm${done ? ' done' : ''}${text ? ' drill' : ''}` },
         h('span', { class: 'set-n' }, 'É'),
-        h('span', { class: 'set-load' }, ex.loadMode === 'bodyweight' ? (load ? formatLoadShort(ex.loadMode, load) : 'PDC') : formatLoadShort(ex.loadMode, load)),
-        h('span', { class: 'set-val' }, `${reps} rép.${p && !done ? ` · ${p.label}` : ''}`),
+        h('span', { class: 'set-load' }, loadText),
+        h('span', { class: 'set-val' }, text && reps === 1 ? '' : `${reps} rép.${p && !done && !text && load != null ? ` · ${p.label}` : ''}`),
         done
           ? h('span', { class: 'icon ok', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' })
           : h(
@@ -637,7 +645,7 @@ function warmupCard(app, w, ex, rec, warm, stage, rerender) {
                 class: 'icon-btn small check-btn',
                 'aria-label': `Valider l’échauffement ${i + 1}`,
                 onclick: async () => {
-                  await repo.addSet({ workoutId: w.id, exerciseId: ex.id, load: ex.loadMode === 'none' ? null : p.load, reps: p.reps, seconds: null, stageIndex: stage?.index ?? null, warmup: true });
+                  await repo.addSet({ workoutId: w.id, exerciseId: ex.id, load: ex.loadMode === 'none' ? null : p.load, reps: p.reps, seconds: null, stageIndex: stage?.index ?? null, warmup: true, note: p.text ?? null });
                   rerender();
                 },
               },
@@ -649,7 +657,7 @@ function warmupCard(app, w, ex, rec, warm, stage, rerender) {
   return h(
     'section',
     { class: 'warmup' },
-    h('p', { class: 'label' }, rec.load == null && ex.loadMode !== 'bodyweight' ? 'Échauffement (charge de travail à calibrer)' : 'Échauffement, non compté'),
+    h('p', { class: 'label' }, plan.some((p) => p.text) ? 'Préparation, non comptée' : rec.load == null && rec.loadMode !== 'none' && ex.loadMode !== 'bodyweight' ? 'Échauffement, non compté (charge de travail encore inconnue)' : 'Échauffement, non compté'),
     h('ul', { class: 'sets' }, rows),
   );
 }

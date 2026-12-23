@@ -1113,3 +1113,10 @@ body.in-session .tabbar {
 .stretch.holding .stretch-timer {
   background: var(--sage-soft);
 }
+
+.set-row.drill {
+  grid-template-columns: 36px 1fr auto 40px;
+}
+.set-row.drill .set-load {
+  font-weight: 600;
+}
