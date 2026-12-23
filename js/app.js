@@ -2,7 +2,7 @@
 
 import { Repo } from './data/repo.js';
 import { h, clear, icon } from './ui/dom.js';
-import { closeSheet } from './ui/components.js';
+import { closeSheet, toast } from './ui/components.js';
 import { startTicker, requestWakeLock, releaseWakeLock } from './ui/timer.js';
 import { renderHome } from './ui/screens/home.js';
 import { renderStart, renderSession, renderExercise } from './ui/screens/session.js';
@@ -13,7 +13,7 @@ import { renderReview } from './ui/screens/review.js';
 import { renderSettings } from './ui/screens/settings.js';
 import { renderStretch } from './ui/screens/stretch.js';
 
-const VERSION = '1.4.2';
+const VERSION = '1.4.3';
 
 const ROUTES = [
   { re: /^#\/?$/, view: renderHome, tab: 'home' },
@@ -130,7 +130,36 @@ async function main() {
   }
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      // Android reprend souvent l'application sans la relancer : on vérifie les mises à jour au retour.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') reg.update().catch(() => {});
+      });
+    } catch {
+      /* hors connexion ou navigateur sans service worker */
+    }
+    // Nouvelle version installée : rechargement immédiat hors séance, au retour à l'accueil sinon.
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return;
+      const inSession = document.body.classList.contains('in-session');
+      if (!inSession) {
+        reloading = true;
+        location.reload();
+      } else {
+        app.updateReady = true;
+        toast('Nouvelle version prête : elle s’appliquera en revenant à l’accueil.');
+      }
+    });
+    window.addEventListener('hashchange', () => {
+      const toSession = /^#\/(session|start|stretch)/.test(location.hash);
+      if (app.updateReady && !toSession && !reloading) {
+        reloading = true;
+        location.reload();
+      }
+    });
   }
 }
 

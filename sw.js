@@ -3,7 +3,7 @@
 
 importScripts('./sw-photos.js');
 
-const CACHE = 'workout-app-v1.4.2';
+const CACHE = 'workout-app-v1.4.3';
 
 const ASSETS = [
   './',
@@ -43,8 +43,22 @@ const ASSETS = [
   './js/ui/screens/stretch.js',
 ];
 
+// Chaque fichier est téléchargé en contournant le cache HTTP du navigateur : sans cela,
+// une nouvelle version pouvait être mise en cache avec d'anciens fichiers.
+async function fillCache() {
+  const cache = await caches.open(CACHE);
+  const urls = [...ASSETS, ...(self.PHOTO_ASSETS ?? [])];
+  await Promise.all(
+    urls.map(async (url) => {
+      const res = await fetch(new Request(url, { cache: 'reload' }));
+      if (!res.ok) throw new Error(`${url} : ${res.status}`);
+      await cache.put(url, res);
+    }),
+  );
+}
+
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll([...ASSETS, ...(self.PHOTO_ASSETS ?? [])])).then(() => self.skipWaiting()));
+  event.waitUntil(fillCache().then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', (event) => {
