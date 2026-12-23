@@ -519,9 +519,6 @@ export async function renderExercise(app, params) {
       }),
     ),
     h('button', { type: 'button', class: 'btn primary block big', onclick: () => addSet(false) }, planned ? `Valider la série ${work.length + 1}` : 'Valider le maintien'),
-    loadable && ex.category !== 'skill'
-      ? h('button', { type: 'button', class: 'link-btn', onclick: () => addSet(true) }, '+ Série d’échauffement (non comptée)')
-      : null,
   );
 
   // Fin d'exercice : RIR et signaux.
@@ -637,7 +634,21 @@ function warmupCard(app, w, ex, rec, warm, stage, rerender) {
         h('span', { class: 'set-load' }, loadText),
         h('span', { class: 'set-val' }, text && reps === 1 ? '' : `${reps} rép.${p && !done && !text && load != null ? ` · ${p.label}` : ''}`),
         done
-          ? h('span', { class: 'icon ok', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' })
+          ? h(
+              'button',
+              {
+                type: 'button',
+                class: 'icon-btn small',
+                'aria-label': 'Retirer cet échauffement',
+                onclick: async () => {
+                  if (await confirmSheet('Retirer l’échauffement', 'Cette série d’échauffement sera retirée de la séance.', { confirm: 'Retirer', danger: true })) {
+                    await repo.deleteSet(done.id);
+                    rerender();
+                  }
+                },
+              },
+              h('span', { class: 'icon ok', svg: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' }),
+            )
           : h(
               'button',
               {

@@ -13,7 +13,7 @@ import { renderReview } from './ui/screens/review.js';
 import { renderSettings } from './ui/screens/settings.js';
 import { renderStretch } from './ui/screens/stretch.js';
 
-const VERSION = '1.4.1';
+const VERSION = '1.4.2';
 
 const ROUTES = [
   { re: /^#\/?$/, view: renderHome, tab: 'home' },
