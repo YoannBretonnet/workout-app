@@ -480,10 +480,11 @@ export async function renderExercise(app, params) {
       stageIndex: stage?.index ?? null,
       warmup,
     });
-    if (!warmup) {
-      app.pendingRest = { exerciseId: ex.id, seconds: rest };
-      if (w.timer && w.timer.endAt <= Date.now()) await stopRest(app, w);
-    }
+    // Repos lancé automatiquement après chaque série de travail, sauf la dernière prévue :
+    // le repos entre exercices démarre ensuite au geste « Exercice terminé ».
+    const isLast = planned != null && work.length + 1 >= planned;
+    if (!warmup && !isLast) await startRest(app, w, rest, ex.id, 'sets');
+    else if (!warmup && w.timer?.kind === 'sets') await stopRest(app, w);
     rerender();
   };
 
@@ -522,24 +523,6 @@ export async function renderExercise(app, params) {
       ? h('button', { type: 'button', class: 'link-btn', onclick: () => addSet(true) }, '+ Série d’échauffement (non comptée)')
       : null,
   );
-
-  // Bouton de repos (déclenchement manuel).
-  const restBtn =
-    app.pendingRest?.exerciseId === ex.id && !finishedSets
-      ? h(
-          'button',
-          {
-            type: 'button',
-            class: 'btn rest block big',
-            onclick: async () => {
-              app.pendingRest = null;
-              await startRest(app, w, rest, ex.id);
-              rerender();
-            },
-          },
-          `Lancer le repos · ${fmtRest(rest)}`,
-        )
-      : null;
 
   // Fin d'exercice : RIR et signaux.
   const saveResult = async (patch) => {
@@ -580,7 +563,6 @@ export async function renderExercise(app, params) {
                 }
                 await saveResult({ completed: true });
                 if (result.pain && !st.suspended) await repo.saveState({ ...st, suspended: true, suspendedAt: w.startedAt });
-                app.pendingRest = null;
                 await startRest(app, w, repo.settings.restBetweenExercises ?? 150, null, 'transition');
                 app.go('#/session');
               },
@@ -620,7 +602,6 @@ export async function renderExercise(app, params) {
     last ? h('p', { class: 'muted small last' }, lastText(ex, last, repo)) : h('p', { class: 'muted small last' }, 'Première fois.'),
     warmupCard(app, w, ex, rec, warm, stage, rerender),
     work.length ? h('ul', { class: 'sets' }, work.map((s, i) => setRow(s, i, false))) : null,
-    restBtn,
     endPanel ? [endPanel, extraToggle] : inputCard,
     photoSlots(app, ex),
     instructions(ex),

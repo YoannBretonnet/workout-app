@@ -3,7 +3,7 @@
 
 importScripts('./sw-photos.js');
 
-const CACHE = 'workout-app-v1.3.3';
+const CACHE = 'workout-app-v1.3.4';
 
 const ASSETS = [
   './',
