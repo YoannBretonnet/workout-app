@@ -1,10 +1,10 @@
 // Estimation de la durée d'une séance. Hypothèses : échauffement général 7,5 min ;
-// séries d'échauffement 4 min (schéma complet), 2 min (court) ou 1 min (poids du corps) ;
+// séries d'échauffement de 30 s à 4 min selon le schéma (voir WARMUP_MINUTES) ;
 // une série dure 45 s (1 min 30 en unilatéral, 30 s pour un maintien) ; repos prévu entre
 // les séries, puis repos entre exercices après la dernière ; un bloc de pratique dure le
 // milieu de sa plage. Les étirements de fin de séance sont comptés à part.
 
-const WARMUP_MINUTES = { full: 4, short: 2, bodyweight: 1 };
+const WARMUP_MINUTES = { full: 4, short: 2, single: 1, light: 1, bodyweight: 1, pushups: 0.5, wrists: 1.5, scapulae: 1.5 };
 
 export const MAX_SESSION_MINUTES = 75;
 
